@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>¿Quieres ser mi Valentine?</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='70' font-size='80'%3E❤️%3C/text%3E%3C/svg%3E">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        body {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            background: radial-gradient(circle at top, #ffe5e5, #ff7f7f 80%);
+            font-family: 'Arial', sans-serif;
+            text-align: center;
+            overflow: hidden;
+            position: relative;
+        }
+        h1 {
+            color: #d32f2f;
+            font-size: 2.8rem;
+            letter-spacing: 1px;
+            text-shadow: 0 0 10px rgba(255, 82, 82, 0.4);
+            margin: 0;
+            animation: pulse 3s ease-in-out infinite;
+        }
+        .buttons {
+            margin: 30px auto;
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: min(360px, 90vw);
+            height: 120px;
+        }
+        button {
+            padding: 15px 35px;
+            font-size: 1.2rem;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.2);
+        }
+        .joy-overlay {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            background: radial-gradient(circle at center, rgba(255, 255, 255, 0.06), transparent 70%);
+            opacity: 0;
+            transition: opacity 0.4s ease;
+            z-index: 10;
+        }
+        .joy-overlay.visible {
+            opacity: 1;
+        }
+        .joy-sparkle {
+            position: absolute;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: radial-gradient(circle, white 0%, rgba(255, 255, 255, 0) 65%);
+            filter: drop-shadow(0 0 12px rgba(255, 255, 255, 0.7));
+            animation: sparkle linear forwards;
+        }
+        @keyframes sparkle {
+            0% {
+                transform: translateY(0) scale(0.2);
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(-350px) scale(1.3);
+                opacity: 0;
+            }
+        }
+        button:focus {
+            outline: none;
+        }
+        #yesBtn {
+            background-color: #ff5252;
+            color: white;
+            margin-right: 20px;
+        }
+        #noBtn {
+            background-color: #9e9e9e;
+            color: white;
+            position: absolute;
+            left: calc(50% + 80px);
+            top: 50%;
+            transform: translate(-50%, -50%);
+        }
+        .gif {
+            width: 660px;
+            margin-bottom: 20px;
+            border-radius: 15px;
+            filter: drop-shadow(0 8px 12px rgba(0, 0, 0, 0.25));
+        }
+        .overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.6);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(3px);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+        .overlay.visible {
+            opacity: 1;
+            pointer-events: all;
+        }
+        .dialog {
+            background: white;
+            padding: 30px;
+            border-radius: 25px;
+            max-width: 320px;
+            text-align: center;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+        }
+        .dialog p {
+            font-size: 1.3rem;
+            margin-bottom: 20px;
+            color: #333;
+        }
+        .dialog button {
+            background: #ff5252;
+            color: white;
+            box-shadow: 0 10px 20px rgba(255, 82, 82, 0.4);
+        }
+        .heart-layer {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            overflow: hidden;
+        }
+        .heart-layer span {
+            position: absolute;
+            font-size: 32px;
+            line-height: 1;
+            animation: floatUp linear forwards;
+            text-shadow: 0 6px 12px rgba(0, 0, 0, 0.3);
+        }
+        @keyframes floatUp {
+            0% {
+                opacity: 0;
+                transform: rotate(45deg) translateY(20px) scale(0.8);
+            }
+            40% {
+                opacity: 1;
+            }
+            100% {
+                opacity: 0;
+                transform: rotate(45deg) translateY(-180px) scale(1.2);
+            }
+        }
+        @keyframes pulse {
+            0%, 100% {
+                text-shadow: 0 0 10px rgba(255, 82, 82, 0.4);
+                transform: scale(1);
+            }
+            50% {
+                text-shadow: 0 0 25px rgba(255, 82, 82, 0.7);
+                transform: scale(1.05);
+            }
+        }
+        .desktop-warning {
+            position: fixed;
+            inset: 0;
+            background: #000;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.4rem;
+            text-align: center;
+            padding: 1rem 2rem;
+            z-index: 200;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.4s ease;
+        }
+        body.desktop-blocked .desktop-warning {
+            opacity: 1;
+            pointer-events: all;
+        }
+        .main-app {
+            position: relative;
+            z-index: 1;
+        }
+        body.desktop-blocked .main-app {
+            filter: blur(5px);
+        }
+        body.desktop-blocked .buttons button {
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="desktop-warning" id="desktopWarning">
+        Esta propuesta está pensada para verse en pantalla completa de escritorio. Por favor abre esta página en una computadora para vivir toda la experiencia.
+    </div>
+
+    <main class="main-app">
+        <img src="image.png" alt="Cute minions" class="gif">
+        
+        <h1>Cuisita mía, ¿Quieres ser mi Valentines? ❤️</h1>
+
+    <div class="buttons">
+        <button id="yesBtn">¡SÍ!</button>
+        <button id="noBtn">No</button>
+    </div>
+
+        <div id="confirmPrompt" class="overlay">
+            <div class="dialog">
+                <p>¿Estás segura? ¡No te arrepentirás!</p>
+                <button id="confirmBtn">Estoy segura</button>
+            </div>
+        </div>
+
+        <div class="heart-layer" aria-hidden="true"></div>
+        <div class="joy-overlay" id="joyOverlay" aria-hidden="true"></div>
+    </main>
+
+    <script>
+        const yesBtn = document.getElementById('yesBtn');
+        const noBtn = document.getElementById('noBtn');
+        const overlay = document.getElementById('confirmPrompt');
+        const confirmBtn = document.getElementById('confirmBtn');
+        const joyOverlay = document.getElementById('joyOverlay');
+        const desktopWarning = document.getElementById('desktopWarning');
+        const desktopThreshold = 900;
+
+        async function sendYesWebhook() {
+            try {
+                const response = await fetch('/confirm', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ answer: 'sí' })
+                });
+
+                if (!response.ok) {
+                    const detail = await response.text();
+                    throw new Error(`Webhook equivocado (${response.status}): ${detail}`);
+                }
+            } catch (error) {
+                console.error('No se pudo enviar el webhook:', error);
+            }
+        }
+
+        function spawnHeartBurst(amount = 12) {
+            const layer = document.querySelector('.heart-layer');
+            for (let i = 0; i < amount; i += 1) {
+                const heart = document.createElement('span');
+                const delay = Math.random() * 0.6;
+                const left = Math.random() * 60 + 20;
+                heart.style.animationDuration = `${1.5 + Math.random() * 1.2}s`;
+                heart.style.animationDelay = `${delay}s`;
+                const bottom = Math.random() * 18 + 6;
+                heart.style.left = `${left}%`;
+                heart.style.bottom = `${bottom}%`;
+                heart.textContent = ['💖','💗','💘','❤️'][Math.floor(Math.random()*4)];
+                layer.appendChild(heart);
+                setTimeout(() => {
+                    heart.remove();
+                }, 1800);
+            }
+        }
+
+        let celebrationInterval;
+        const celebrationDuration = 7000;
+
+        function spawnJoySparkles(amount = 14) {
+            joyOverlay.classList.add('visible');
+            for (let i = 0; i < amount; i += 1) {
+                const sparkle = document.createElement('div');
+                sparkle.className = 'joy-sparkle';
+                sparkle.style.left = `${Math.random() * 95}%`;
+                sparkle.style.top = `${75 + Math.random() * 20}%`;
+                sparkle.style.animationDuration = `${1.4 + Math.random() * 0.8}s`;
+                sparkle.style.animationDelay = `${Math.random() * 0.4}s`;
+                joyOverlay.appendChild(sparkle);
+                sparkle.addEventListener('animationend', () => {
+                    sparkle.remove();
+                });
+            }
+            setTimeout(() => {
+                joyOverlay.classList.remove('visible');
+            }, 1800);
+        }
+
+        function startCelebrationLoop() {
+            if (celebrationInterval) {
+                return;
+            }
+
+            const startTime = performance.now();
+            celebrationInterval = setInterval(() => {
+                spawnHeartBurst();
+                spawnJoySparkles();
+            confetti({
+                particleCount: 80,
+                spread: 90,
+                origin: { y: 0.8 },
+                scalar: 0.7
+            });
+
+                if (performance.now() - startTime >= celebrationDuration) {
+                    clearInterval(celebrationInterval);
+                    celebrationInterval = null;
+                }
+            }, 600);
+        }
+
+        function updateViewState() {
+            const isDesktop = window.innerWidth >= desktopThreshold;
+            document.body.classList.toggle('desktop-blocked', !isDesktop);
+        }
+
+        // Lee la posición para mover el botón "No" dentro de la ventana
+        function moveNoButton() {
+            const buffer = 20;
+            const maxX = window.innerWidth - noBtn.offsetWidth - buffer;
+            const maxY = window.innerHeight - noBtn.offsetHeight - buffer;
+            const x = Math.random() * Math.max(maxX, buffer);
+            const y = Math.random() * Math.max(maxY, buffer);
+            noBtn.style.left = `${x}px`;
+            noBtn.style.top = `${y}px`;
+        }
+
+        noBtn.addEventListener('mouseenter', moveNoButton);
+        noBtn.addEventListener('mousedown', (event) => {
+            event.preventDefault();
+            moveNoButton();
+        });
+
+        const buttonsWrapper = document.querySelector('.buttons');
+        buttonsWrapper.addEventListener('mouseleave', () => {
+            noBtn.style.left = 'calc(50% + 120px)';
+            noBtn.style.top = '50%';
+            noBtn.style.transform = 'translate(-50%, -50%)';
+        });
+
+        yesBtn.addEventListener('click', () => {
+            overlay.classList.add('visible');
+            yesBtn.style.transform = "scale(1.2)";
+        });
+
+        confirmBtn.addEventListener('click', async () => {
+            overlay.classList.remove('visible');
+            confirmBtn.disabled = true;
+            await sendYesWebhook();
+            spawnHeartBurst();
+            spawnJoySparkles();
+            startCelebrationLoop();
+            document.querySelector('h1').innerText = "¡SABÍA QUE DIRÍAS QUE SÍ! 💖 Te amo mucho mi vida, lo vamos a pasar bomba!!!";
+            noBtn.style.display = 'none';
+            yesBtn.style.transform = "scale(1.6)";
+            confetti({
+                particleCount: 170,
+                spread: 80,
+                origin: { y: 0.55 }
+            });
+        });
+
+        window.addEventListener('resize', updateViewState);
+        updateViewState();
+    </script>
+</body>
+</html>
